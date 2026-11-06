@@ -1,120 +1,78 @@
-// ===== common (both versions): gcd, mulmod, expmod, is_prime_prob, rabin =====
-ll gcd(ll a, ll b) { return a ? gcd(b % a, a) : b; }
-ll mulmod(ll a, ll b, ll m) {
-  ll r = a * b - (ll)((long double)a * b / m + .5) * m;
-  return r < 0 ? r + m : r;
-}
-ll expmod(ll b, ll e, ll m) {
-  if (!e)
-    return 1;
-  ll q = expmod(b, e / 2, m);
-  q = mulmod(q, q, m);
-  return e & 1 ? mulmod(b, q, m) : q;
-}
-bool is_prime_prob(ll n, int a) {
-  if (n == a)
-    return true;
-  ll s = 0, d = n - 1;
-  while (d % 2 == 0)
-    s++, d /= 2;
-  ll x = expmod(a, d, n);
-  if ((x == 1) || (x + 1 == n))
-    return true;
-  fore(_, 0, s - 1) {
-    x = mulmod(x, x, n);
-    if (x == 1)
-      return false;
-    if (x + 1 == n)
-      return true;
+#include <bits/stdc++.h>
+using namespace std;
+typedef long long ll;
+const double PI = acos(-1.0);
+#define MAXN 300000
+#define MOD 998244353
+#define INF 1e9
+#define fi first
+#define se second
+#define print(v)                                                               \
+  for (auto &x : v)                                                            \
+    cout << x << ' ';                                                          \
+  cout << '\n'
+#define printm(m)                                                              \
+  for (auto &row : m) {                                                        \
+    for (auto &x : row)                                                        \
+      cout << x << ' ';                                                        \
+    cout << '\n';                                                              \
   }
-  return false;
-}
-bool rabin(ll n) { // true iff n is prime
-  if (n == 1)
-    return false;
-  int ar[] = {2, 3, 5, 7, 11, 13, 17, 19, 23};
-  fore(i, 0, 9) if (!is_prime_prob(n, ar[i])) return false;
-  return true;
-}
-// ===== basic version: rho, fact =====
-ll rho(ll n) {
-  if (!(n & 1))
-    return 2;
-  ll x = 2, y = 2, d = 1;
-  ll c = rand() % n + 1;
-  while (d == 1) {
-    x = (mulmod(x, x, n) + c) % n;
-    y = (mulmod(y, y, n) + c) % n;
-    y = (mulmod(y, y, n) + c) % n;
-    if (x >= y)
-      d = gcd(x - y, n);
+struct STreeP {
+  typedef ll tn;                // node type
+  static constexpr tn NEUT = 0; // operation neutral
+  static tn oper(tn a, tn b) { return a + b; }
+  vector<tn> st;
+  vector<int> L, R; // children, node 0 = empty tree (all NEUT)
+  int n, rt;        // rt = last root
+  STreeP(int n) : st(1, NEUT), L(1, 0), R(1, 0), n(n), rt(0) {}
+  int new_node(tn v, int l = 0, int r = 0) {
+    st.push_back(v);
+    L.push_back(l);
+    R.push_back(r);
+    return (int)st.size() - 1;
+  }
+  int init(int s, int e, vector<tn> &a) {
+    if (s + 1 == e)
+      return new_node(a[s]);
+    int m = (s + e) / 2, l = init(s, m, a), r = init(m, e, a);
+    return new_node(oper(st[l], st[r]), l, r);
+  }
+  int upd(int k, int s, int e, int p, tn v) {
+    int ks = new_node(st[k], L[k], R[k]);
+    if (s + 1 == e) {
+      st[ks] = v;
+      return ks;
+    }
+    int m = (s + e) / 2, c;
+    if (p < m)
+      c = upd(L[ks], s, m, p, v), L[ks] = c;
     else
-      d = gcd(y - x, n);
+      c = upd(R[ks], m, e, p, v), R[ks] = c;
+    st[ks] = oper(st[L[ks]], st[R[ks]]);
+    return ks;
   }
-  return d == n ? rho(n) : d;
-}
-void fact(ll n, map<ll, int> &f) { // O (lg n)^3
-  if (n == 1)
-    return;
-  if (rabin(n)) {
-    f[n]++;
-    return;
+  tn query(int k, int s, int e, int a, int b) {
+    if (e <= a || b <= s)
+      return NEUT;
+    if (a <= s && e <= b)
+      return st[k];
+    int m = (s + e) / 2;
+    return oper(query(L[k], s, m, a, b), query(R[k], m, e, a, b));
   }
-  ll q = rho(n);
-  fact(q, f);
-  fact(n / q, f);
-}
-// ===== optimized version: replace basic rho and fact with the following =====
-// (MAXP, sv, add, rho, init_sv, fact)
-const int MAXP = 1e6 + 1; // sieve size
-int sv[MAXP];             // sieve
-ll add(ll a, ll b, ll m) { return (a += b) < m ? a : a - m; }
-ll rho(ll n) {
-  static ll s[MAXP];
-  while (1) {
-    ll x = rand() % n, y = x, c = rand() % n;
-    ll *px = s, *py = s, v = 0, p = 1;
-    while (1) {
-      *py++ = y = add(mulmod(y, y, n), c, n);
-      *py++ = y = add(mulmod(y, y, n), c, n);
-      if ((x = *px++) == y)
-        break;
-      ll t = p;
-      p = mulmod(p, abs(y - x), n);
-      if (!p)
-        return gcd(t, n);
-      if (++v == 26) {
-        if ((p = gcd(p, n)) > 1 && p < n)
-          return p;
-        v = 0;
-      }
-    }
-    if (v && (p = gcd(p, n)) > 1 && p < n)
-      return p;
+  int init(vector<tn> &a) { return rt = init(0, n, a); }          // optional
+  int upd(int k, int p, tn v) { return rt = upd(k, 0, n, p, v); } // a[p] = v
+  int upd(int p, tn v) { return upd(rt, p, v); }                 // on last root
+  tn query(int k, int a, int b) { return query(k, 0, n, a, b); } // [a,b)
+};
+// usage: STreeP st(n); int r0 = st.init(a); int r1 = st.upd(r0, p, v);
+//        st.query(r1, a, b); each upd returns the root of a new version
+void solve() {}
+int main() {
+  ios_base::sync_with_stdio(false);
+  cin.tie(NULL);
+  int tt = 1;
+  // cin >> tt;
+  while (tt--) {
+    solve();
   }
 }
-void init_sv() {
-  fore(i, 2, MAXP) if (!sv[i]) for (ll j = i; j < MAXP; j += i) sv[j] = i;
-}
-void fact(ll n, map<ll, int> &f) { // call init_sv first!!!
-  for (auto &&p : f) {
-    while (n % p.fst == 0) {
-      p.snd++;
-      n /= p.fst;
-    }
-  }
-  if (n < MAXP)
-    while (n > 1)
-      f[sv[n]]++, n /= sv[n];
-  else if (rabin(n))
-    f[n]++;
-  else {
-    ll q = rho(n);
-    fact(q, f);
-    fact(n / q, f);
-  }
-}
-// usage:
-//   rabin(n)              -> true iff n is prime (n <= ~1e18)
-//   map<ll, int> f;       // f[p] = exponent of p in n
-//   fact(n, f);           // optimized version: call init_sv() once before

@@ -21,7 +21,7 @@ bool is_prime_prob(ll n, int a) {
   ll x = expmod(a, d, n);
   if ((x == 1) || (x + 1 == n))
     return true;
-  fore(_, 0, s - 1) {
+  for (int _ = 0; _ < s - 1; _++) {
     x = mulmod(x, x, n);
     if (x == 1)
       return false;
@@ -34,7 +34,9 @@ bool rabin(ll n) { // true iff n is prime
   if (n == 1)
     return false;
   int ar[] = {2, 3, 5, 7, 11, 13, 17, 19, 23};
-  fore(i, 0, 9) if (!is_prime_prob(n, ar[i])) return false;
+  for (int i = 0; i < 9; i++)
+    if (!is_prime_prob(n, ar[i]))
+      return false;
   return true;
 }
 // ===== basic version: rho, fact =====
@@ -95,13 +97,16 @@ ll rho(ll n) {
   }
 }
 void init_sv() {
-  fore(i, 2, MAXP) if (!sv[i]) for (ll j = i; j < MAXP; j += i) sv[j] = i;
+  for (int i = 2; i < MAXP; i++)
+    if (!sv[i])
+      for (ll j = i; j < MAXP; j += i)
+        sv[j] = i;
 }
 void fact(ll n, map<ll, int> &f) { // call init_sv first!!!
   for (auto &&p : f) {
-    while (n % p.fst == 0) {
-      p.snd++;
-      n /= p.fst;
+    while (n % p.fi == 0) {
+      p.se++;
+      n /= p.fi;
     }
   }
   if (n < MAXP)

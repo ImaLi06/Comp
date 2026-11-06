@@ -1,37 +1,38 @@
-#define oper(a, b) min(a, b)
-#define NEUT INF
-struct STree { // persistent segment tree for min over integers
-  vector<int> st, L, R;
-  int n, sz, rt;
-  STree(int n) : st(1, NEUT), L(1, 0), R(1, 0), n(n), rt(0), sz(1) {}
-  int new_node(int v, int l = 0, int r = 0) {
-    int ks = SZ(st);
-    st.pb(v);
-    L.pb(l);
-    R.pb(r);
-    return ks;
+struct STreeP {
+  typedef ll tn;                // node type
+  static constexpr tn NEUT = 0; // operation neutral
+  static tn oper(tn a, tn b) { return a + b; }
+  vector<tn> st;
+  vector<int> L, R; // children, node 0 = empty tree (all NEUT)
+  int n, rt;        // rt = last root
+  STreeP(int n) : st(1, NEUT), L(1, 0), R(1, 0), n(n), rt(0) {}
+  int new_node(tn v, int l = 0, int r = 0) {
+    st.push_back(v);
+    L.push_back(l);
+    R.push_back(r);
+    return (int)st.size() - 1;
   }
-  int init(int s, int e, int *a) { // not necessary in most cases
+  int init(int s, int e, vector<tn> &a) {
     if (s + 1 == e)
       return new_node(a[s]);
     int m = (s + e) / 2, l = init(s, m, a), r = init(m, e, a);
     return new_node(oper(st[l], st[r]), l, r);
   }
-  int upd(int k, int s, int e, int p, int v) {
+  int upd(int k, int s, int e, int p, tn v) {
     int ks = new_node(st[k], L[k], R[k]);
     if (s + 1 == e) {
       st[ks] = v;
       return ks;
     }
-    int m = (s + e) / 2, ps;
+    int m = (s + e) / 2, c;
     if (p < m)
-      ps = upd(L[ks], s, m, p, v), L[ks] = ps;
+      c = upd(L[ks], s, m, p, v), L[ks] = c;
     else
-      ps = upd(R[ks], m, e, p, v), R[ks] = ps;
+      c = upd(R[ks], m, e, p, v), R[ks] = c;
     st[ks] = oper(st[L[ks]], st[R[ks]]);
     return ks;
   }
-  int query(int k, int s, int e, int a, int b) {
+  tn query(int k, int s, int e, int a, int b) {
     if (e <= a || b <= s)
       return NEUT;
     if (a <= s && e <= b)
@@ -39,9 +40,10 @@ struct STree { // persistent segment tree for min over integers
     int m = (s + e) / 2;
     return oper(query(L[k], s, m, a, b), query(R[k], m, e, a, b));
   }
-  int init(int *a) { return init(0, n, a); }
-  int upd(int k, int p, int v) { return rt = upd(k, 0, n, p, v); }
-  int upd(int p, int v) { return upd(rt, p, v); } // update on last root
-  int query(int k, int a, int b) { return query(k, 0, n, a, b); };
-}; // usage: STree
-   // rmq(n);root=rmq.init(x);new_root=rmq.upd(root,i,v);rmq.query(root,s,e);
+  int init(vector<tn> &a) { return rt = init(0, n, a); }          // optional
+  int upd(int k, int p, tn v) { return rt = upd(k, 0, n, p, v); } // a[p] = v
+  int upd(int p, tn v) { return upd(rt, p, v); }                 // on last root
+  tn query(int k, int a, int b) { return query(k, 0, n, a, b); } // [a,b)
+};
+// usage: STreeP st(n); int r0 = st.init(a); int r1 = st.upd(r0, p, v);
+//        st.query(r1, a, b); each upd returns the root of a new version
