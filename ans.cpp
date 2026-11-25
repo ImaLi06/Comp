@@ -1,9 +1,11 @@
 #include <bits/stdc++.h>
 using namespace std;
 typedef long long ll;
+using u64 = std::uint64_t;
 const double PI = acos(-1.0);
-#define MAXN 300000
-#define MOD 998244353
+const double EG = 0.57721566490153286;
+#define MAXN 1000
+#define MOD 1000000007
 #define INF 1e9
 #define fi first
 #define se second
@@ -17,61 +19,69 @@ const double PI = acos(-1.0);
       cout << x << ' ';                                                        \
     cout << '\n';                                                              \
   }
-struct STreeP {
-  typedef ll tn;                // node type
-  static constexpr tn NEUT = 0; // operation neutral
-  static tn oper(tn a, tn b) { return a + b; }
-  vector<tn> st;
-  vector<int> L, R; // children, node 0 = empty tree (all NEUT)
-  int n, rt;        // rt = last root
-  STreeP(int n) : st(1, NEUT), L(1, 0), R(1, 0), n(n), rt(0) {}
-  int new_node(tn v, int l = 0, int r = 0) {
-    st.push_back(v);
-    L.push_back(l);
-    R.push_back(r);
-    return (int)st.size() - 1;
+void generate_subsets(vector<ll> &inter, ll obj, ll act, int i, int m,
+                      vector<ll> &primes) {
+  if (act > obj)
+    return;
+  if (i == primes.size()) {
+    if (m == 0)
+      return;
+    if (m % 2 == 0)
+      act *= -1;
+    inter.push_back(act);
+    return;
   }
-  int init(int s, int e, vector<tn> &a) {
-    if (s + 1 == e)
-      return new_node(a[s]);
-    int m = (s + e) / 2, l = init(s, m, a), r = init(m, e, a);
-    return new_node(oper(st[l], st[r]), l, r);
+  ll pdivi = act / gcd(act, primes[i]);
+  if (pdivi <= obj / primes[i]) {
+    ll nlcm = pdivi * primes[i];
+    generate_subsets(inter, obj, nlcm, i + 1, m + 1, primes);
   }
-  int upd(int k, int s, int e, int p, tn v) {
-    int ks = new_node(st[k], L[k], R[k]);
-    if (s + 1 == e) {
-      st[ks] = v;
-      return ks;
+  generate_subsets(inter, obj, act, i + 1, m, primes);
+}
+void solve() {
+  ll a, b;
+  cin >> a >> b;
+  vector<ll> primes, minprimes;
+  ll auxb = b;
+  ll gcdd = gcd(a, b);
+  for (ll i = 2; i * i <= auxb; i++) {
+    if (auxb % i == 0) {
+      if (i >= gcdd)
+        primes.push_back(i);
+      else
+        minprimes.push_back(i);
     }
-    int m = (s + e) / 2, c;
-    if (p < m)
-      c = upd(L[ks], s, m, p, v), L[ks] = c;
-    else
-      c = upd(R[ks], m, e, p, v), R[ks] = c;
-    st[ks] = oper(st[L[ks]], st[R[ks]]);
-    return ks;
+    while (auxb % i == 0)
+      auxb /= i;
   }
-  tn query(int k, int s, int e, int a, int b) {
-    if (e <= a || b <= s)
-      return NEUT;
-    if (a <= s && e <= b)
-      return st[k];
-    int m = (s + e) / 2;
-    return oper(query(L[k], s, m, a, b), query(R[k], m, e, a, b));
+  if (auxb > 1 && auxb >= gcdd)
+    primes.push_back(auxb);
+  for (int i = 0; i < minprimes.size(); i++) {
+    auxb = b;
+    ll newv = 1;
+    while (auxb % minprimes[i] == 0 && newv < gcdd) {
+      newv *= minprimes[i];
+      auxb /= minprimes[i];
+    }
+    if (newv >= gcdd)
+      primes.push_back(newv);
   }
-  int init(vector<tn> &a) { return rt = init(0, n, a); }          // optional
-  int upd(int k, int p, tn v) { return rt = upd(k, 0, n, p, v); } // a[p] = v
-  int upd(int p, tn v) { return upd(rt, p, v); }                 // on last root
-  tn query(int k, int a, int b) { return query(k, 0, n, a, b); } // [a,b)
-};
-// usage: STreeP st(n); int r0 = st.init(a); int r1 = st.upd(r0, p, v);
-//        st.query(r1, a, b); each upd returns the root of a new version
-void solve() {}
+  vector<ll> intersections;
+  ll obj = a + b - 1;
+  generate_subsets(intersections, obj, gcdd, 0, 0, primes);
+  ll tot = (obj / gcdd) - ((a - 1) / gcdd);
+  ll res = 0;
+  for (int i = 0; i < intersections.size(); i++) {
+    res += (obj / intersections[i]) - (a / intersections[i]);
+  }
+  print(primes);
+  cout << tot - res << "\n";
+}
 int main() {
   ios_base::sync_with_stdio(false);
   cin.tie(NULL);
   int tt = 1;
-  // cin >> tt;
+  cin >> tt;
   while (tt--) {
     solve();
   }
