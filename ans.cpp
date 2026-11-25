@@ -19,63 +19,21 @@ const double EG = 0.57721566490153286;
       cout << x << ' ';                                                        \
     cout << '\n';                                                              \
   }
-void generate_subsets(vector<ll> &inter, ll obj, ll act, int i, int m,
-                      vector<ll> &primes) {
-  if (act > obj)
-    return;
-  if (i == primes.size()) {
-    if (m == 0)
-      return;
-    if (m % 2 == 0)
-      act *= -1;
-    inter.push_back(act);
-    return;
-  }
-  ll pdivi = act / gcd(act, primes[i]);
-  if (pdivi <= obj / primes[i]) {
-    ll nlcm = pdivi * primes[i];
-    generate_subsets(inter, obj, nlcm, i + 1, m + 1, primes);
-  }
-  generate_subsets(inter, obj, act, i + 1, m, primes);
+ll phi(ll n) { // O(sqrt n)
+  ll r = n;
+  for (ll p = 2; p * p <= n; p++)
+    if (n % p == 0) {
+      while (n % p == 0)
+        n /= p;
+      r -= r / p;
+    }
+  if (n > 1)
+    r -= r / n;
+  return r;
 }
 void solve() {
-  ll a, b;
-  cin >> a >> b;
-  vector<ll> primes, minprimes;
-  ll auxb = b;
-  ll gcdd = gcd(a, b);
-  for (ll i = 2; i * i <= auxb; i++) {
-    if (auxb % i == 0) {
-      if (i >= gcdd)
-        primes.push_back(i);
-      else
-        minprimes.push_back(i);
-    }
-    while (auxb % i == 0)
-      auxb /= i;
-  }
-  if (auxb > 1 && auxb >= gcdd)
-    primes.push_back(auxb);
-  for (int i = 0; i < minprimes.size(); i++) {
-    auxb = b;
-    ll newv = 1;
-    while (auxb % minprimes[i] == 0 && newv < gcdd) {
-      newv *= minprimes[i];
-      auxb /= minprimes[i];
-    }
-    if (newv >= gcdd)
-      primes.push_back(newv);
-  }
-  vector<ll> intersections;
-  ll obj = a + b - 1;
-  generate_subsets(intersections, obj, gcdd, 0, 0, primes);
-  ll tot = (obj / gcdd) - ((a - 1) / gcdd);
-  ll res = 0;
-  for (int i = 0; i < intersections.size(); i++) {
-    res += (obj / intersections[i]) - (a / intersections[i]);
-  }
-  print(primes);
-  cout << tot - res << "\n";
+  ll a, b, n;
+  cin >> a >> b >> n;
 }
 int main() {
   ios_base::sync_with_stdio(false);

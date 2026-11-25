@@ -3,4 +3,4 @@
 cd "$(dirname "$0")" || exit 1
 
 g++ -std=c++17 -O2 -w -o ans ans.cpp || exit 1
-./ans < ans_input0.txt
+/usr/bin/time -f "\n[time: %es | mem: %MKB]" ./ans < ans_input0.txt
